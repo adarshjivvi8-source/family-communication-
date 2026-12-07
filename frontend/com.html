@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>family Communication</title>
+  <link rel="stylesheet" href="com.css">
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">C</span><span> Family Communication</span></div>
+  </header>
+  <main>
+    <section id="signInScreen" class="welcome">
+      <div class="card">
+        <h2>Sign in</h2>
+        <p class="sub">Enter email, code will appear in VS Code Terminal.</p>
+        <div class="switch"><button id="emailTab" class="active" type="button">Email</button><button id="phoneTab"
+            type="button">Phone</button></div>
+        <form id="signInForm">
+          <label id="identityLabel" for="identityInput">Email address</label>
+          <input id="identityInput" class="field" type="email" placeholder="you@example.com" required>
+          <p class="hint">We will use this to identify your account.</p>
+          <button class="primary" type="submit" id="continueBtn">Continue</button>
+        </form>
+
+        <!-- 2nd time nunchi - Password Login -->
+        <form id="passwordLoginForm" style="display:none;margin-top:16px;">
+          <label class="field-label">Enter your Password</label>
+          <input id="loginPasswordInput" class="field" type="password" placeholder="Family@123" required>
+          <button class="primary" type="submit">Login with Password</button>
+          <p class="hint">Forgot? Use OTP - <a href="#" id="useOtpLink">Login with OTP</a></p>
+        </form>
+
+        <form id="otpForm" style="display:none;margin-top:16px;">
+          <label class="field-label">Enter 6-digit code from Terminal</label>
+          <input id="otpInput" class="field" type="text" maxlength="6" placeholder="123456" required>
+          <button class="primary" type="submit">Verify & Login</button>
+          <p class="hint" id="otpHint">Check VS Code Terminal</p>
+        </form>
+
+        <!-- 1st time - Password Set -->
+        <form id="setPasswordForm" style="display:none;margin-top:16px;">
+          <label class="field-label">Create Password - Ex: Family@123</label>
+          <input id="newPasswordInput" class="field" type="password" placeholder="Word@Number - Ex: Family@123"
+            required>
+          <p class="hint">Rule: Word + @ + Number. Ex: Family@123</p>
+          <button class="primary" type="submit">Set Password & Login</button>
+        </form>
+
+        <p id="errorMsg" style="color:red;display:none;margin-top:10px;"></p>
+      </div>
+    </section>
+    <section id="libraryScreen" class="hidden">
+      <div class="library-head">
+        <h1>Your documents</h1>
+        <div id="accountLabel">Account</div>
+      </div>
+      <div class="toolbar"><input id="searchInput" class="field" type="search" placeholder="Search by file name">
+        <label class="upload-label">＋ Add documents<input id="fileInput" type="file"></label>
+      </div>
+      <ul id="fileList" class="file-list"></ul>
+      <div id="emptyState">No documents yet</div>
+      <button id="signOutButton" class="secondary" type="button">Back to sign in</button>
+    </section>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+  <script>
+    let csrf = '', challengeId = '', method = 'email', files = [], pendingUserId = '';
+    const $ = id => document.getElementById(id);
+    async function getCsrf() { const r = await fetch('http://127.0.0.1:5000/api/csrf'); const d = await r.json(); csrf = d.csrf_token; }
+    function showErr(m) { const e = $('errorMsg'); e.textContent = m; e.style.display = 'block'; }
+    function hideErr() { $('errorMsg').style.display = 'none'; }
+    function showToast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2800); }
+    getCsrf();
+    $('emailTab').onclick = () => { method = 'email'; $('identityInput').type = 'email'; $('identityInput').placeholder = 'you@example.com'; $('identityLabel').textContent = 'Email address'; $('emailTab').classList.add('active'); $('phoneTab').classList.remove('active'); $('otpForm').style.display = 'none'; $('passwordLoginForm').style.display = 'none'; $('setPasswordForm').style.display = 'none'; };
+    $('phoneTab').onclick = () => { method = 'phone'; $('identityInput').type = 'tel'; $('identityInput').placeholder = '+91 98765 43210'; $('identityLabel').textContent = 'Phone number'; $('phoneTab').classList.add('active'); $('emailTab').classList.remove('active'); $('otpForm').style.display = 'none'; $('passwordLoginForm').style.display = 'none'; $('setPasswordForm').style.display = 'none'; };
+
+    // Continue - mundu user ki password unda leda check chey
+    $('signInForm').addEventListener('submit', async e => {
+      e.preventDefault(); await getCsrf(); hideErr();
+      $('continueBtn').textContent = 'Checking...';
+      const identifier = $('identityInput').value.trim();
+      // Check if user already has password
+      const checkRes = await fetch('http://127.0.0.1:5000/api/auth/check-user', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier }) });
+      const checkData = await checkRes.json();
+      if (checkData.has_password) {
+        // 2nd time - Password chupinchu
+        $('passwordLoginForm').style.display = 'block';
+        $('otpForm').style.display = 'none';
+        $('continueBtn').textContent = 'Continue';
+        showToast('Welcome back! Enter your Password');
+        return;
+      }
+      // 1st time - OTP pampu
+      const res = await fetch('http://127.0.0.1:5000/api/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier }) });
+      const data = await res.json();
+      if (!res.ok) { showErr(data.error); $('continueBtn').textContent = 'Continue'; return; }
+      challengeId = data.challenge_id; $('otpForm').style.display = 'block'; $('passwordLoginForm').style.display = 'none'; showToast('Code sent! Check Terminal'); $('continueBtn').textContent = 'Continue';
+    });
+
+    // OTP Verify
+    $('otpForm').addEventListener('submit', async e => {
+      e.preventDefault(); await getCsrf();
+      const res = await fetch('http://127.0.0.1:5000/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ challenge_id: challengeId, code: $('otpInput').value.trim() }) });
+      const data = await res.json();
+      if (!res.ok) { showErr(data.error); return; }
+      // 1st time - Password pettamani adugu
+      if (data.need_password) {
+        pendingUserId = data.user_id;
+        $('otpForm').style.display = 'none';
+        $('setPasswordForm').style.display = 'block';
+        showToast('OTP Correct! Now create your Password');
+        return;
+      }
+      csrf = data.csrf_token; $('accountLabel').textContent = data.identifier;
+      $('signInScreen').classList.add('hidden'); $('libraryScreen').classList.remove('hidden'); loadFiles();
+    });
+
+    // 1st time - Password Set chey
+    $('setPasswordForm').addEventListener('submit', async e => {
+      e.preventDefault(); await getCsrf();
+      const pw = $('newPasswordInput').value.trim();
+      if (!/^[A-Za-z]+@[0-9]+$/.test(pw)) { showErr('Password ila undali: Word@Number Ex: Family@123'); return; }
+      const res = await fetch('http://127.0.0.1:5000/api/auth/set-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ user_id: pendingUserId, password: pw }) });
+      const data = await res.json();
+      if (!res.ok) { showErr(data.error); return; }
+      csrf = data.csrf_token; $('accountLabel').textContent = $('identityInput').value.trim();
+      $('signInScreen').classList.add('hidden'); $('libraryScreen').classList.remove('hidden'); loadFiles();
+      showToast('Password Saved! Next time Password tho login avvu');
+    });
+
+    // 2nd time - Password Login
+    $('passwordLoginForm').addEventListener('submit', async e => {
+      e.preventDefault(); await getCsrf();
+      const res = await fetch('http://127.0.0.1:5000/api/auth/login-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier: $('identityInput').value.trim(), password: $('loginPasswordInput').value.trim() }) });
+      const data = await res.json();
+      if (!res.ok) { showErr(data.error); return; }
+      csrf = data.csrf_token; $('accountLabel').textContent = data.identifier;
+      $('signInScreen').classList.add('hidden'); $('libraryScreen').classList.remove('hidden'); loadFiles();
+    });
+
+    $('useOtpLink').onclick = async (e) => {
+      e.preventDefault(); await getCsrf();
+      const res = await fetch('http://127.0.0.1:5000/api/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier: $('identityInput').value.trim() }) });
+      const data = await res.json();
+      if (!res.ok) { showErr(data.error); return; }
+      challengeId = data.challenge_id; $('passwordLoginForm').style.display = 'none'; $('otpForm').style.display = 'block'; showToast('Code sent! Check Terminal');
+    };
+
+    async function loadFiles() {
+      const res = await fetch('http://127.0.0.1:5000/api/files', { credentials: 'same-origin' }); if (!res.ok) return;
+      const d = await res.json(); files = d.files || [];
+      const ul = $('fileList'); ul.innerHTML = '';
+      $('emptyState').style.display = files.length ? 'none' : 'block';
+      files.forEach(f => {
+        const li = document.createElement('li');
+        const del = document.createElement('button'); del.textContent = 'Delete';
+        const down = document.createElement('a'); down.textContent = ' Download'; down.href = 'http://127.0.0.1:5000/api/files/' + f.id + '/download';
+        if (f.name.toLowerCase().endsWith('.jpg') || f.name.toLowerCase().endsWith('.png') || f.name.toLowerCase().endsWith('.jpeg')) {
+          const img = document.createElement('img');
+          img.src = down.href;
+          img.style.width = '150px';
+          img.style.height = '150px';
+          img.style.objectFit = 'cover';
+          img.style.borderRadius = '12px';
+          img.style.display = 'block';
+          li.append(img);
+        } else {
+          li.textContent = f.name + ' - ' + f.size + ' bytes ';
+        }
+        li.append(del, down); ul.appendChild(li);
+      });
+    }
+    $('fileInput').addEventListener('change', async e => {
+      const fd = new FormData(); fd.append('file', e.target.files[0]); await getCsrf();
+      const res = await fetch('http://127.0.0.1:5000/api/files', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: fd });
+      if (res.ok) { showToast('Uploaded!'); loadFiles(); } else { const d = await res.json(); showErr(d.error); }
+      e.target.value = '';
+    });
+    $('signOutButton').onclick = async () => { await getCsrf(); await fetch('http://127.0.0.1:5000/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, credentials: 'same-origin' }); location.reload(); };
+    $('searchInput').addEventListener('input', () => { const q = $('searchInput').value.toLowerCase(); document.querySelectorAll('#fileList li').forEach(li => { li.style.display = li.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
+  </script>
+</body>
+
+</html>
