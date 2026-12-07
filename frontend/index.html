@@ -70,7 +70,7 @@
   <script>
     let csrf = '', challengeId = '', method = 'email', files = [], pendingUserId = '';
     const $ = id => document.getElementById(id);
-    async function getCsrf() { const r = await fetch('http://127.0.0.1:5000/api/csrf'); const d = await r.json(); csrf = d.csrf_token; }
+    async function getCsrf() { const r = await fetch('https://family-communication-1.onrender.com/api/csrf'); const d = await r.json(); csrf = d.csrf_token; }
     function showErr(m) { const e = $('errorMsg'); e.textContent = m; e.style.display = 'block'; }
     function hideErr() { $('errorMsg').style.display = 'none'; }
     function showToast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 2800); }
@@ -84,7 +84,7 @@
       $('continueBtn').textContent = 'Checking...';
       const identifier = $('identityInput').value.trim();
       // Check if user already has password
-      const checkRes = await fetch('http://127.0.0.1:5000/api/auth/check-user', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier }) });
+      const checkRes = await fetch('https://family-communication-1.onrender.com/api/auth/check-user', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier }) });
       const checkData = await checkRes.json();
       if (checkData.has_password) {
         // 2nd time - Password chupinchu
@@ -95,7 +95,7 @@
         return;
       }
       // 1st time - OTP pampu
-      const res = await fetch('http://127.0.0.1:5000/api/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier }) });
+      const res = await fetch('https://family-communication-1.onrender.com/api/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier }) });
       const data = await res.json();
       if (!res.ok) { showErr(data.error); $('continueBtn').textContent = 'Continue'; return; }
       challengeId = data.challenge_id; $('otpForm').style.display = 'block'; $('passwordLoginForm').style.display = 'none'; showToast('Code sent! Check Terminal'); $('continueBtn').textContent = 'Continue';
@@ -104,7 +104,7 @@
     // OTP Verify
     $('otpForm').addEventListener('submit', async e => {
       e.preventDefault(); await getCsrf();
-      const res = await fetch('http://127.0.0.1:5000/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ challenge_id: challengeId, code: $('otpInput').value.trim() }) });
+      const res = await fetch('https://family-communication-1.onrender.com/api/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ challenge_id: challengeId, code: $('otpInput').value.trim() }) });
       const data = await res.json();
       if (!res.ok) { showErr(data.error); return; }
       // 1st time - Password pettamani adugu
@@ -124,7 +124,7 @@
       e.preventDefault(); await getCsrf();
       const pw = $('newPasswordInput').value.trim();
       if (!/^[A-Za-z]+@[0-9]+$/.test(pw)) { showErr('Password ila undali: Word@Number Ex: Family@123'); return; }
-      const res = await fetch('http://127.0.0.1:5000/api/auth/set-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ user_id: pendingUserId, password: pw }) });
+      const res = await fetch('https://family-communication-1.onrender.com/api/auth/set-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ user_id: pendingUserId, password: pw }) });
       const data = await res.json();
       if (!res.ok) { showErr(data.error); return; }
       csrf = data.csrf_token; $('accountLabel').textContent = $('identityInput').value.trim();
@@ -135,7 +135,7 @@
     // 2nd time - Password Login
     $('passwordLoginForm').addEventListener('submit', async e => {
       e.preventDefault(); await getCsrf();
-      const res = await fetch('http://127.0.0.1:5000/api/auth/login-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier: $('identityInput').value.trim(), password: $('loginPasswordInput').value.trim() }) });
+      const res = await fetch('https://family-communication-1.onrender.com/api/auth/login-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier: $('identityInput').value.trim(), password: $('loginPasswordInput').value.trim() }) });
       const data = await res.json();
       if (!res.ok) { showErr(data.error); return; }
       csrf = data.csrf_token; $('accountLabel').textContent = data.identifier;
@@ -144,21 +144,21 @@
 
     $('useOtpLink').onclick = async (e) => {
       e.preventDefault(); await getCsrf();
-      const res = await fetch('http://127.0.0.1:5000/api/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier: $('identityInput').value.trim() }) });
+      const res = await fetch('https://family-communication-1.onrender.com/api/auth/start', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: JSON.stringify({ method, identifier: $('identityInput').value.trim() }) });
       const data = await res.json();
       if (!res.ok) { showErr(data.error); return; }
       challengeId = data.challenge_id; $('passwordLoginForm').style.display = 'none'; $('otpForm').style.display = 'block'; showToast('Code sent! Check Terminal');
     };
 
     async function loadFiles() {
-      const res = await fetch('http://127.0.0.1:5000/api/files', { credentials: 'same-origin' }); if (!res.ok) return;
+      const res = await fetch('https://family-communication-1.onrender.com/api/files', { credentials: 'same-origin' }); if (!res.ok) return;
       const d = await res.json(); files = d.files || [];
       const ul = $('fileList'); ul.innerHTML = '';
       $('emptyState').style.display = files.length ? 'none' : 'block';
       files.forEach(f => {
         const li = document.createElement('li');
         const del = document.createElement('button'); del.textContent = 'Delete';
-        const down = document.createElement('a'); down.textContent = ' Download'; down.href = 'http://127.0.0.1:5000/api/files/' + f.id + '/download';
+        const down = document.createElement('a'); down.textContent = ' Download'; down.href = 'https://family-communication-1.onrender.com/api/files/' + f.id + '/download';
         if (f.name.toLowerCase().endsWith('.jpg') || f.name.toLowerCase().endsWith('.png') || f.name.toLowerCase().endsWith('.jpeg')) {
           const img = document.createElement('img');
           img.src = down.href;
@@ -176,11 +176,11 @@
     }
     $('fileInput').addEventListener('change', async e => {
       const fd = new FormData(); fd.append('file', e.target.files[0]); await getCsrf();
-      const res = await fetch('http://127.0.0.1:5000/api/files', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: fd });
+      const res = await fetch('https://family-communication-1.onrender.com/api/files', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, credentials: 'same-origin', body: fd });
       if (res.ok) { showToast('Uploaded!'); loadFiles(); } else { const d = await res.json(); showErr(d.error); }
       e.target.value = '';
     });
-    $('signOutButton').onclick = async () => { await getCsrf(); await fetch('http://127.0.0.1:5000/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, credentials: 'same-origin' }); location.reload(); };
+    $('signOutButton').onclick = async () => { await getCsrf(); await fetch('https://family-communication-1.onrender.com/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': csrf }, credentials: 'same-origin' }); location.reload(); };
     $('searchInput').addEventListener('input', () => { const q = $('searchInput').value.toLowerCase(); document.querySelectorAll('#fileList li').forEach(li => { li.style.display = li.textContent.toLowerCase().includes(q) ? '' : 'none'; }); });
   </script>
 </body>

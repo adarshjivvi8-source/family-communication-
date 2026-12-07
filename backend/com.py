@@ -52,7 +52,7 @@ def local_secret_key() -> str:
 
 app = Flask(__name__)
 from flask_cors import CORS
-CORS(app, supports_credentials=True, origins=["http://127.0.0.1:5500", "http://localhost:5500", "http://127.0.0.1:5000", "http://localhost:5000"])
+CORS(app, supports_credentials=True, origins=["http://127.0.0.1:5500", "http://localhost:5500", "https://family-communication-1.onrender.com", "http://localhost:5000"])
 app.config.update(
     SECRET_KEY=local_secret_key(),
     MAX_CONTENT_LENGTH=MAX_UPLOAD_BYTES,
@@ -397,6 +397,6 @@ def delete_file(document_id: str):
 
 if __name__ == "__main__":
     init_db()
-    print("Communication is running locally at http://127.0.0.1:5000", flush=True)
+    print("Communication is running locally at https://family-communication-1.onrender.com", flush=True)
     print("Local sign-in codes will appear in this window. Do not expose this server to the internet.", flush=True)
     app.run(host="127.0.0.1", port=5000, debug=False)
